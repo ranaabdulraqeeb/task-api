@@ -1,80 +1,136 @@
 import { createTask, deleteTask, getTaskById, getTasksByUser, updateTask } from "../services/taskServices.js";
 
+const ALLOWED_STATUSES = ["todo", "in-progress", "done"];
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const addTask = async (req, res) => {
-    try {
-        const { title, description } = req.body;
+  try {
 
-        if (typeof title !== "string") {
-            return res.status(400).json({ message: "Title is required" });
-        }
+    const { title, description } = req.body;
 
-        const cleanTitle = title.trim();
-
-        if (!cleanTitle || cleanTitle.length > 200) {
-            return res.status(400).json({ message: "Title must be between 1 and 200 characters" });
-        }
-        const cleanDescription = typeof description === "string" ? description.trim() : null;
-
-        const createdTask = await createTask(req.user.id, cleanTitle, cleanDescription);
-
-        return res.status(201).json({ createdTask })
-
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Something went wrong" })
+    if (typeof title !== "string") {
+      return res.status(400).json({ message: "Title is required" });
     }
+
+    const cleanTitle = title.trim();
+
+    if (!cleanTitle || cleanTitle.length > 200) {
+      return res.status(400).json({ message: "Title must be between 1 and 200 characters" });
+    }
+    const cleanDescription = typeof description === "string" ? description.trim() : null;
+
+    const createdTask = await createTask(req.user.id, cleanTitle, cleanDescription);
+
+    return res.status(201).json({ createdTask })
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" })
+  }
 }
+
+const ALLOWED_SORTS = ["created_at", "due_date", "title"];
+const ALLOWED_ORDERS = ["asc", "desc"];
+const MAX_LIMIT = 50;
 
 export const listTasks = async (req, res) => {
-    try {
-        const tasks = await getTasksByUser(req.user.id);
-        if (!tasks) {
-            return res.status(404).json({ message: "Task not found" });
-        }
-        return res.status(200).json({ tasks })
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Something went wrong" })
+  try {
+    const { status, sort, order, page, limit } = req.query;
+
+    if (status !== undefined) {
+      if (typeof status !== "string" || !ALLOWED_STATUSES.includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
     }
-}
+    if (sort !== undefined) {
+      if (typeof sort !== "string" || !ALLOWED_SORTS.includes(sort)) {
+        return res.status(400).json({ message: "Invalid sort field" });
+      }
+    }
+    if (order !== undefined) {
+      if (typeof order !== "string" || !ALLOWED_ORDERS.includes(order)) {
+        return res.status(400).json({ message: "Invalid order" });
+      }
+    }
+
+    // page aur limit: default dena, phir string se number banana
+    let pageNumber = 1;
+    if (page !== undefined) {
+      pageNumber = Number(page);
+      if (typeof page !== "string" || !Number.isInteger(pageNumber) || pageNumber < 1) {
+        return res.status(400).json({ message: "Invalid page" });
+      }
+    }
+
+    let limitNumber = 10;
+    if (limit !== undefined) {
+      limitNumber = Number(limit);
+      if (
+        typeof limit !== "string" ||
+        !Number.isInteger(limitNumber) ||
+        limitNumber < 1 ||
+        limitNumber > MAX_LIMIT
+      ) {
+        return res.status(400).json({ message: `Limit must be between 1 and ${MAX_LIMIT}` });
+      }
+    }
+
+    const { tasks, total } = await getTasksByUser(req.user.id, {
+      status,
+      sort,
+      order,
+      page: pageNumber,
+      limit: limitNumber,
+    });
+    const totalPages = Math.ceil(total / limitNumber);
+    // 10 tasks, limit = 3: 10 / 3 = 3.33, ceil upar round kar ke 4. Yani 4 safhe.
+
+
+    return res.status(200).json({ page: pageNumber, total, totalPages, limit: limitNumber, count: tasks.length, tasks });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
+
+
 export const getTask = async (req, res) => {
-    try {
-        const taskId = Number(req.params.id);
-        if (!Number.isInteger(taskId) || taskId <= 0) {
-            return res.status(400).json({ message: "Invalid Task ID" });
-        }
-        const task = await getTaskById(taskId, req.user.id);
-        if (!task) {
-            return res.status(404).json({ message: "Task not found" });
-        }
-        return res.status(200).json({ task })
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Something went wrong" })
+  try {
+    const taskId = Number(req.params.id);
+    if (!Number.isInteger(taskId) || taskId <= 0) {
+      return res.status(400).json({ message: "Invalid Task ID" });
     }
+    const task = await getTaskById(taskId, req.user.id);
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+    return res.status(200).json({ task })
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" })
+  }
 };
 
 export const removeTask = async (req, res) => {
-    try {
-        const taskId = Number(req.params.id);
-        if (!Number.isInteger(taskId) || taskId <= 0) {
-            return res.status(400).json({ message: "Invalid Task ID" });
-        }
-        const task = await deleteTask(taskId, req.user.id);
-        if (!task) {
-            return res.status(404).json({ message: "Task not found" });
-        }
-        return res.status(200).json({ message: "Task Deleted Succcessfully" })
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Something went wrong" })
+  try {
+    const taskId = Number(req.params.id);
+    if (!Number.isInteger(taskId) || taskId <= 0) {
+      return res.status(400).json({ message: "Invalid Task ID" });
     }
+    const task = await deleteTask(taskId, req.user.id);
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+    return res.status(200).json({ message: "Task Deleted Succcessfully" })
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" })
+  }
 }
 
-
-const ALLOWED_STATUSES = ["todo", "in-progress", "done"];
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+// Defined on Top
+// const ALLOWED_STATUSES = ["todo", "in-progress", "done"];
+// const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const editTask = async (req, res) => {
   try {

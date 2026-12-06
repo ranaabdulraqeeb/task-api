@@ -8,12 +8,51 @@ export const createTask = async (userId, title, description) => {
     return task.rows[0]
 }
 
-export const getTasksByUser = async (userId) => {
-    const tasks = await pool.query(`
-        SELECT id,title, description, status, due_date, created_at FROM tasks WHERE user_id = $1 ORDER BY created_at DESC`, [userId])
 
-    return tasks.rows;
-}
+export const getTasksByUser = async (userId, { status, sort, order, page, limit }) => {
+  const sortOrders = { asc: "ASC", desc: "DESC" };
+  const sortOrder = sortOrders[order] ?? "DESC";
+
+  const sortColumns = {
+    created_at: "created_at",
+    title: "title",
+    due_date: "due_date",
+  };
+  const sortColumn = sortColumns[sort] ?? "created_at";
+
+  const offset = (page - 1) * limit;
+
+  // Lvl 1:  (will be used in query and count)
+  const values = [userId];
+  let where = `WHERE user_id = $1`;
+
+  if (status) {
+    values.push(status);
+    where += ` AND status = $${values.length}`;
+  }
+
+  // LVL 2: count query (Without LIMIT/OFFSET)
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::int AS total FROM tasks ${where}`,
+    values
+  );
+  const total = countResult.rows[0].total;
+
+  // LVL 3: main query (connecting limit and offset )
+  values.push(limit, offset);
+  const result = await pool.query(
+    `SELECT id, title, description, status, due_date, created_at
+     FROM tasks ${where}
+     ORDER BY ${sortColumn} ${sortOrder} NULLS LAST, id ASC
+     LIMIT $${values.length - 1} OFFSET $${values.length}`,
+    values
+  );
+
+  return { tasks: result.rows, total };
+};
+
+
+
 export const getTaskById = async (taskId, userId) => {
     const task = await pool.query(`
         SELECT id, title, description, status, due_date, created_at FROM tasks WHERE id = $1 AND user_id = $2
