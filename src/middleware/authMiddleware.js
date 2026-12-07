@@ -11,6 +11,7 @@ export const authMiddleware = (req, res, next) => {
         req.user = { id: decoded.id, role: decoded.role };
         next();
     } catch (err) {
+        console.error(err);
         if (err.name === "TokenExpiredError") {
             return res.status(401).json({ message: "Token expired" })
         }

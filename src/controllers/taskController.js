@@ -24,6 +24,7 @@ export const addTask = async (req, res) => {
     return res.status(201).json({ createdTask })
 
   } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 }
@@ -87,6 +88,7 @@ export const listTasks = async (req, res) => {
 
     return res.status(200).json({ page: pageNumber, total, totalPages, limit: limitNumber, count: tasks.length, tasks });
   } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" });
   }
 };
@@ -104,6 +106,7 @@ export const getTask = async (req, res) => {
     }
     return res.status(200).json({ task })
   } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 };
@@ -118,8 +121,9 @@ export const removeTask = async (req, res) => {
     if (!task) {
       return res.status(404).json({ message: "Task not found" });
     }
-    return res.status(200).json({ message: "Task Deleted Succcessfully" })
+    return res.status(200).json({ message: "Task Deleted Successfully" })
   } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 }
@@ -210,6 +214,7 @@ export const editTask = async (req, res) => {
     if (err.code === "22008") {
       return res.status(400).json({ message: "Invalid date" });
     }
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" });
   }
 };
@@ -219,6 +224,7 @@ export const listAllTasks = async (req, res) => {
     const tasks = await getAllTasks();
     return res.status(200).json({ count: tasks.length, tasks });
   } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: "Something went wrong" });
   }
 };

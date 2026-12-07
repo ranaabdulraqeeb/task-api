@@ -74,11 +74,11 @@ export const updateTask = async (taskId, userId, { title, description, status, d
 }
 export const getAllTasks = async () => {
   const result = await pool.query(
-    ` SELECT t.id, t.title, t.status, t.due_date, t.created_at,
+    `SELECT t.id, t.title, t.status, t.due_date, t.created_at,
        u.id AS user_id, u.email AS owner_email
       FROM tasks t
       JOIN users u ON u.id = t.user_id
-      ORDER BY t.created_at DESC, t.id ASC`
+    ORDER BY t.created_at DESC, t.id ASC`
   );
   return result.rows
 }
