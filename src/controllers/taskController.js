@@ -1,4 +1,4 @@
-import { createTask, deleteTask, getTaskById, getTasksByUser, updateTask, getAllTasks } from "../services/taskServices.js";
+import { createTask, deleteTask, getTaskById, getTasksByUser, updateTask, getAllTasks, getTaskStatsByUser } from "../services/taskServices.js";
 
 const ALLOWED_STATUSES = ["todo", "in-progress", "done"];
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -223,6 +223,16 @@ export const listAllTasks = async (req, res) => {
   try {
     const tasks = await getAllTasks();
     return res.status(200).json({ count: tasks.length, tasks });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
+
+export const getTaskStats = async (req, res) => {
+  try {
+    const stats = await getTaskStatsByUser(req.user.id);
+    return res.status(200).json(stats);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ message: "Something went wrong" });

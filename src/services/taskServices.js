@@ -74,11 +74,27 @@ export const updateTask = async (taskId, userId, { title, description, status, d
 }
 export const getAllTasks = async () => {
   const result = await pool.query(
-    `SELECT t.id, t.title, t.status, t.due_date, t.created_at,
+    ` SELECT t.id, t.title, t.status, t.due_date, t.created_at,
        u.id AS user_id, u.email AS owner_email
       FROM tasks t
       JOIN users u ON u.id = t.user_id
-    ORDER BY t.created_at DESC, t.id ASC`
+      ORDER BY t.created_at DESC, t.id ASC`
   );
   return result.rows
+}
+
+export const getTaskStatsByUser = async (userId) => {
+
+  const result = await pool.query(
+    `SELECT status, COUNT(*)::int AS count FROM tasks WHERE user_id = $1 GROUP BY status`, [userId]
+  );
+  const stats = { total: 0, todo: 0, "in-progress": 0, done: 0 };
+
+  for (const row of result.rows) {
+    if (row.status in stats) {
+      stats[row.status] = row.count;
+    }
+    stats.total += row.count;
+  }
+  return stats;
 }
