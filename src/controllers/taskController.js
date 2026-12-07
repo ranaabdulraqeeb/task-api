@@ -1,4 +1,4 @@
-import { createTask, deleteTask, getTaskById, getTasksByUser, updateTask } from "../services/taskServices.js";
+import { createTask, deleteTask, getTaskById, getTasksByUser, updateTask, getAllTasks } from "../services/taskServices.js";
 
 const ALLOWED_STATUSES = ["todo", "in-progress", "done"];
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,7 +24,6 @@ export const addTask = async (req, res) => {
     return res.status(201).json({ createdTask })
 
   } catch (err) {
-    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 }
@@ -88,7 +87,6 @@ export const listTasks = async (req, res) => {
 
     return res.status(200).json({ page: pageNumber, total, totalPages, limit: limitNumber, count: tasks.length, tasks });
   } catch (err) {
-    console.error(err);
     return res.status(500).json({ message: "Something went wrong" });
   }
 };
@@ -106,7 +104,6 @@ export const getTask = async (req, res) => {
     }
     return res.status(200).json({ task })
   } catch (err) {
-    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 };
@@ -123,7 +120,6 @@ export const removeTask = async (req, res) => {
     }
     return res.status(200).json({ message: "Task Deleted Succcessfully" })
   } catch (err) {
-    console.error(err);
     return res.status(500).json({ message: "Something went wrong" })
   }
 }
@@ -214,7 +210,15 @@ export const editTask = async (req, res) => {
     if (err.code === "22008") {
       return res.status(400).json({ message: "Invalid date" });
     }
-    console.error(err);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
+
+export const listAllTasks = async (req, res) => {
+  try {
+    const tasks = await getAllTasks();
+    return res.status(200).json({ count: tasks.length, tasks });
+  } catch (err) {
     return res.status(500).json({ message: "Something went wrong" });
   }
 };

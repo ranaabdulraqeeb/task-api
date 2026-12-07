@@ -12,18 +12,16 @@ export const authMiddleware = (req, res, next) => {
         next();
     } catch (err) {
         if (err.name === "TokenExpiredError") {
-            console.error(err);
             return res.status(401).json({ message: "Token expired" })
         }
-        console.error(err);
         return res.status(401).json({ message: "Invalid Token" })
     }
 
 }
-export const authRoles = (...roles) =>{
-    return (req, res, next) =>{
-             if (!roles.includes(req.user.role))  {
-            res.status(403).json({ message: "Access Denied" })
+export const authRoles = (...roles) => {
+    return (req, res, next) => {
+        if (!roles.includes(req.user.role)) {
+            return res.status(403).json({ message: "Access Denied" })
         }
         next()
     }
