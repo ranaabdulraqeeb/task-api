@@ -6,7 +6,7 @@ const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 export const addTask = async (req, res) => {
   try {
 
-    const { title, description } = req.body;
+    const { title, description, due_date } = req.body;
 
     if (typeof title !== "string") {
       return res.status(400).json({ message: "Title is required" });
@@ -17,9 +17,18 @@ export const addTask = async (req, res) => {
     if (!cleanTitle || cleanTitle.length > 200) {
       return res.status(400).json({ message: "Title must be between 1 and 200 characters" });
     }
+    let cleanDueDate = null;
+    if (due_date !== undefined) {
+      if (typeof due_date !== "string" || !DATE_REGEX.test(due_date)) {
+        return res
+          .status(400)
+          .json({ message: "due_date must be in YYYY-MM-DD format" });
+      }
+      cleanDueDate = due_date;
+    }
     const cleanDescription = typeof description === "string" ? description.trim() : null;
 
-    const createdTask = await createTask(req.user.id, cleanTitle, cleanDescription);
+    const createdTask = await createTask(req.user.id, cleanTitle, cleanDescription, cleanDueDate);
 
     return res.status(201).json({ createdTask })
 

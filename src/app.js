@@ -9,8 +9,13 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: "http://localhost:5173" }));
-
 app.use(express.json());
+
+//health check
+app.get("/", (req, res) => {
+  res.json({ message: "Task API is running" });
+});
+
 app.use("/auth", authRoutes);
 app.use("/admin", adminRoute);
 

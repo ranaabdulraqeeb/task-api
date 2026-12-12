@@ -1,9 +1,9 @@
 import pool from "../config/db.js"
-export const createTask = async (userId, title, description) => {
+export const createTask = async (userId, title, description, dueDate) => {
   const task = await pool.query(`
-        INSERT INTO tasks( user_id, title, description) 
-        VALUES($1,$2,$3)
-        RETURNING id, user_id, title, description, status, due_date, created_at`, [userId, title, description]
+        INSERT INTO tasks( user_id, title, description, due_date) 
+        VALUES($1,$2,$3, $4)
+        RETURNING id, user_id, title, description, status, due_date, created_at`, [userId, title, description, dueDate]
   )
   return task.rows[0]
 }
