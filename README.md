@@ -90,6 +90,7 @@ Generate a strong secret with:
 node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
+The API allows requests from the React client at `http://localhost:5173` (CORS).
 ### 4. Run the server
 
 ```bash
@@ -112,28 +113,28 @@ Log in again afterwards, because the role is stored inside the JWT.
 
 Protected routes need the header `Authorization: Bearer <token>`.
 
-| Method | URL | Access | Description |
-|---|---|---|---|
-| POST | `/auth/register` | Public | Register a new user |
-| POST | `/auth/login` | Public | Log in and receive a JWT |
-| GET | `/auth/me` | Logged in | Get the current user |
-| POST | `/tasks` | Logged in | Create a task |
-| GET | `/tasks` | Logged in | List your tasks (filter, sort, paginate) |
-| GET | `/tasks/stats` | Logged in | Task counts by status |
-| GET | `/tasks/:id` | Logged in | Get one of your tasks |
-| PATCH | `/tasks/:id` | Logged in | Partially update a task |
-| DELETE | `/tasks/:id` | Logged in | Delete a task |
-| GET | `/admin/tasks` | Admin | List all tasks with owner email |
+| Method | URL              | Access    | Description                              |
+| ------ | ---------------- | --------- | ---------------------------------------- |
+| POST   | `/auth/register` | Public    | Register a new user                      |
+| POST   | `/auth/login`    | Public    | Log in and receive a JWT                 |
+| GET    | `/auth/me`       | Logged in | Get the current user                     |
+| POST   | `/tasks`         | Logged in | Create a task                            |
+| GET    | `/tasks`         | Logged in | List your tasks (filter, sort, paginate) |
+| GET    | `/tasks/stats`   | Logged in | Task counts by status                    |
+| GET    | `/tasks/:id`     | Logged in | Get one of your tasks                    |
+| PATCH  | `/tasks/:id`     | Logged in | Partially update a task                  |
+| DELETE | `/tasks/:id`     | Logged in | Delete a task                            |
+| GET    | `/admin/tasks`   | Admin     | List all tasks with owner email          |
 
 ### Query parameters for `GET /tasks` and `GET /admin/tasks`
 
-| Parameter | Values | Default |
-|---|---|---|
-| `status` | `todo`, `in-progress`, `done` | all |
-| `sort` | `created_at`, `due_date`, `title` | `created_at` |
-| `order` | `asc`, `desc` | `desc` |
-| `page` | integer, 1 or more | `1` |
-| `limit` | integer, 1 to 50 | `10` |
+| Parameter | Values                            | Default      |
+| --------- | --------------------------------- | ------------ |
+| `status`  | `todo`, `in-progress`, `done`     | all          |
+| `sort`    | `created_at`, `due_date`, `title` | `created_at` |
+| `order`   | `asc`, `desc`                     | `desc`       |
+| `page`    | integer, 1 or more                | `1`          |
+| `limit`   | integer, 1 to 50                  | `10`         |
 
 Example:
 
@@ -169,15 +170,18 @@ POST /auth/register
 }
 ```
 
-Create a task:
+Create a task (`description` and `due_date` are optional):
 
 ```json
 POST /tasks
 {
   "title": "Finish assignment",
-  "description": "Software Engineering"
+  "description": "Software Engineering",
+  "due_date": "2026-12-20"
 }
 ```
+
+`due_date` must be in `YYYY-MM-DD` format, otherwise the API returns `400`.
 
 Update a task (send only the fields you want to change):
 
