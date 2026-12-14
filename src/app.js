@@ -20,9 +20,9 @@ app.use("/auth", authRoutes);
 app.use("/admin", adminRoute);
 
 app.use("/tasks", taskRoute)
-const port = 5001;
+const port = process.env.PORT || 5001;
 app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
+  console.log(`Server running on http://localhost:${port}`);
 
 
 })
