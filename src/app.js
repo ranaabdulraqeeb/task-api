@@ -2,13 +2,14 @@ import express from "express";
 import authRoutes from "./routes/authRoute.js"
 import adminRoute from "./routes/adminRoute.js"
 import taskRoute from "./routes/taskRoute.js"
+import "dotenv/config";
 import helmet from "helmet";
 import cors from "cors";
 
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
 
 //health check
