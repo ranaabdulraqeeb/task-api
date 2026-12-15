@@ -8,6 +8,9 @@ import cors from "cors";
 
 const app = express();
 
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+app.get("/ip", (req, res) => res.send(req.ip));
+
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
