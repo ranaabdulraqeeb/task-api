@@ -2,15 +2,24 @@
 
 A RESTful task management API built with Node.js, Express and PostgreSQL. Users can register, log in and manage their own tasks. Admins can view tasks across all users.
 
+## Live
+
+- API base URL: https://task-api-tcju.onrender.com
+- Frontend: https://task-client-fawn.vercel.app ([task-client](https://github.com/ranaabdulraqeeb/task-client))
+
+> The API runs on a free plan and goes to sleep after 15 minutes without traffic. The first request after that can take up to a minute.
+
+
 ## Tech Stack
 
 - Node.js (ES Modules)
 - Express 5
-- PostgreSQL (`pg`)
+- PostgreSQL (`pg`), hosted on Neon
 - JWT authentication (`jsonwebtoken`)
 - Password hashing (`bcrypt`)
 - Security: `helmet`, `cors`, `express-rate-limit`
 - Dev tooling: `nodemon`
+- Deployed on Render
 
 ## Features
 
@@ -19,7 +28,7 @@ A RESTful task management API built with Node.js, Express and PostgreSQL. Users 
 - Task CRUD with ownership checks: users can only access their own tasks
 - Task status (`todo`, `in-progress`, `done`) enforced by a database `CHECK` constraint
 - Optional due dates
-- Filtering by status, sorting, and pagination on task lists
+- Filtering by status, sorting, and pagination on a user's task list
 - Task statistics per user
 - Admin endpoint to list all tasks with the owner's email
 - Login rate limiting (5 attempts per 15 minutes)
@@ -47,7 +56,7 @@ npm install
 
 ### 2. Create the database
 
-Create a PostgreSQL database named `task_api`, then create the tables:
+Create a PostgreSQL database (locally, named `task_api`, or on a host such as Neon), then create the tables:
 
 ```sql
 CREATE TABLE users (
@@ -72,7 +81,7 @@ CREATE TABLE tasks (
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` and fill in the values:
 
 ```
 PORT=5001
@@ -81,8 +90,18 @@ DB_PORT=5432
 DB_NAME=task_api
 DB_USER=postgres
 DB_PASSWORD=your_password
+DB_SSL=false
 JWT_SECRET=your_long_random_secret
+CLIENT_URL=http://localhost:5173
 ```
+
+| Variable | Description |
+|---|---|
+| `PORT` | Port the server listens on. Hosts such as Render set this automatically. Defaults to `5001`. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection details |
+| `DB_SSL` | `true` for hosted databases such as Neon, `false` for a local database |
+| `JWT_SECRET` | Long random secret used to sign tokens |
+| `CLIENT_URL` | The one frontend URL allowed by CORS (no trailing slash) |
 
 Generate a strong secret with:
 
@@ -90,11 +109,11 @@ Generate a strong secret with:
 node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
-The API allows requests from the React client at `http://localhost:5173` (CORS).
 ### 4. Run the server
 
 ```bash
-npm run dev
+npm run dev     # development, restarts on file changes
+npm start       # production
 ```
 
 The API runs at `http://localhost:5001`.
@@ -124,9 +143,9 @@ Protected routes need the header `Authorization: Bearer <token>`.
 | GET    | `/tasks/:id`     | Logged in | Get one of your tasks                    |
 | PATCH  | `/tasks/:id`     | Logged in | Partially update a task                  |
 | DELETE | `/tasks/:id`     | Logged in | Delete a task                            |
-| GET    | `/admin/tasks`   | Admin     | List all tasks with owner email          |
+| GET    | `/admin/tasks`   | Admin     | List all tasks with owner email (newest first, no filters yet) |
 
-### Query parameters for `GET /tasks` and `GET /admin/tasks`
+### Query parameters for `GET /tasks`
 
 | Parameter | Values                            | Default      |
 | --------- | --------------------------------- | ------------ |
@@ -193,6 +212,17 @@ PATCH /tasks/1
 }
 ```
 
+## Deployment
+
+- **Database:** [Neon](https://neon.com) PostgreSQL (free plan). The tables were created with the SQL above in the Neon SQL Editor.
+- **API:** [Render](https://render.com) web service (free plan)
+  - Build command: `npm install`
+  - Start command: `npm start`
+  - Environment variables: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`, `JWT_SECRET`, `CLIENT_URL` (the Vercel URL of the frontend). `PORT` is provided by Render.
+- **Frontend:** [task-client](https://github.com/ranaabdulraqeeb/task-client) on Vercel
+
+Secrets live only in the host's environment settings and in the local `.env` file, which is never committed.
+
 ## Security Notes
 
 - Passwords are hashed with bcrypt and never returned by the API.
@@ -200,3 +230,10 @@ PATCH /tasks/1
 - Every task query filters by `user_id`, so another user's task and a missing task both return `404`.
 - Login errors are generic (`Invalid email or password`) to prevent user enumeration.
 - Sort columns are chosen from a whitelist, and all values go through parameterized queries.
+- CORS allows only the single origin set in `CLIENT_URL`.
+
+## Known Limitations
+
+- `GET /admin/tasks` has no filtering, sorting or pagination yet.
+- No automated tests yet.
+- The free hosting plan sleeps after inactivity, so the first request can be slow.
