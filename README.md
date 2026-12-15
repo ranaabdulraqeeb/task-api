@@ -93,6 +93,7 @@ DB_PASSWORD=your_password
 DB_SSL=false
 JWT_SECRET=your_long_random_secret
 CLIENT_URL=http://localhost:5173
+| `TRUST_PROXY` | Number of proxies in front of the server, used to read the real client IP for rate limiting. `1` locally. On Render the measured value is `3`. |
 ```
 
 | Variable | Description |
